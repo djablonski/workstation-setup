@@ -1,0 +1,16 @@
+# User-wide MCP servers for Claude Code. They are stored in ~/.claude.json,
+# which Claude Code rewrites constantly, so chezmoi adds them with
+# `claude mcp add --scope user` instead of managing that file. Servers that
+# already exist are left alone. Secrets: use {{ onepasswordRead "op://..." }}
+# in an env value instead of writing them here.
+#
+# Examples:
+#   - name: github
+#     transport: http
+#     url: https://api.githubcopilot.com/mcp/
+#   - name: filesystem
+#     transport: stdio
+#     command: npx
+#     args: ["-y", "@modelcontextprotocol/server-filesystem", "/home/dirk/repos"]
+#     env: { SOME_VAR: value }
+claude_mcp_servers: []

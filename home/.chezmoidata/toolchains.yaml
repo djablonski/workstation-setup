@@ -1,0 +1,8 @@
+# Node major version installed and made default via nvm.
+node_version: "26"
+
+# Global npm packages for the default Node. corepack is no longer bundled
+# with Node >= 25; it provides pnpm and yarn (enabled by the script).
+npm_globals:
+  - "@google/gemini-cli"
+  - corepack

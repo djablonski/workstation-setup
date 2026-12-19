@@ -1,0 +1,9 @@
+# .bash_profile -- managed by chezmoi
+
+# Get the aliases and functions
+if [ -f ~/.bashrc ]; then
+    . ~/.bashrc
+fi
+
+# JetBrains Toolbox launcher scripts
+export PATH="$PATH:$HOME/.local/share/JetBrains/Toolbox/scripts"

@@ -1,0 +1,4 @@
+---
+hostname: hamburg
+# Dual boot with Windows: Windows keeps the RTC in local time.
+rtc_local: true

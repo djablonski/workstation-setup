@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+
+alias gs="git st"
+alias gp="git pull"
+alias gm="git sw main"
+alias gb="git br"

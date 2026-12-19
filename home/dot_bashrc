@@ -1,0 +1,26 @@
+# .bashrc -- managed by chezmoi (workstation-setup/home/dot_bashrc)
+
+# Source global definitions
+if [ -f /etc/bashrc ]; then
+    . /etc/bashrc
+fi
+
+# Uncomment the following line if you don't like systemctl's auto-paging feature:
+# export SYSTEMD_PAGER=
+
+# Aliases, functions and tool setup. Files there that chezmoi does not manage
+# are sourced too: use e.g. ~/.bashrc.d/99-local for machine-only bits.
+if [ -d ~/.bashrc.d ]; then
+    for rc in ~/.bashrc.d/*; do
+        if [ -f "$rc" ]; then
+            . "$rc"
+        fi
+    done
+fi
+unset rc
+
+# User bin dirs first (after Homebrew, which bashrc.d put before /usr/bin).
+if ! [[ "$PATH" =~ "$HOME/.local/bin:$HOME/bin:" ]]; then
+    PATH="$HOME/.local/bin:$HOME/bin:$PATH"
+fi
+export PATH

@@ -1,0 +1,10 @@
+# Homebrew: its bin dirs go before /usr/bin, so brew versions win over Fedora's.
+# Only when not on PATH yet: `brew shellenv` always prepends, which in nested
+# shells (e.g. Konsole tabs inheriting the login PATH) would push brew ahead of
+# nvm, and brew's own node (a dependency of some formulae) would win.
+if [ -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
+    case ":$PATH:" in
+        *:/home/linuxbrew/.linuxbrew/bin:*) ;;
+        *) eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" ;;
+    esac
+fi

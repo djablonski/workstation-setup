@@ -1,0 +1,8 @@
+#!/bin/bash
+# Applies .chezmoidata/kde.yaml. Re-runs when that list changes:
+# {{ .kde_settings | toJson | sha256sum }}
+set -euo pipefail
+command -v kwriteconfig6 >/dev/null || { echo "kwriteconfig6 not found; skipping KDE settings" >&2; exit 0; }
+{{ range .kde_settings -}}
+kwriteconfig6 --file {{ .file | squote }} --group {{ .group | squote }} --key {{ .key | squote }} {{ .value | toString | squote }}
+{{ end -}}

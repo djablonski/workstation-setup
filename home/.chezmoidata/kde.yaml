@@ -1,0 +1,10 @@
+# KDE settings, written key by key with kwriteconfig6 (Plasma rewrites its rc
+# files, so whole files are not managed). Applied when this list changes.
+#
+# Find keys with:  kreadconfig6 --file <file> --group <group> --key <key>
+# or by diffing ~/.config before/after changing a setting in System Settings:
+#   cp -r ~/.config /tmp/cfg-before; ...; diff -r /tmp/cfg-before ~/.config
+kde_settings: []
+  # Examples:
+  # - { file: kwinrc, group: Plugins, key: blurEnabled, value: "false" }
+  # - { file: kdeglobals, group: KDE, key: SingleClick, value: "false" }

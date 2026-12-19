@@ -1,0 +1,5 @@
+# Rendered kickstarts contain the real password hash -- never commit
+kickstart/build/
+kickstart/*.local.cfg
+kickstart/anaconda-ks*.cfg
+*.retry

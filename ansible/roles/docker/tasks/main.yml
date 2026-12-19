@@ -1,0 +1,14 @@
+---
+# The docker group only exists once moby-engine is installed (packages role),
+# so membership is handled here rather than in the system role.
+- name: User in the docker group
+  ansible.builtin.user:
+    name: "{{ user.name }}"
+    groups: [docker]
+    append: true
+
+- name: Docker socket activation
+  ansible.builtin.systemd_service:
+    name: docker.socket
+    enabled: "{{ docker_socket_enabled }}"
+    state: "{{ 'started' if docker_socket_enabled else 'stopped' }}"

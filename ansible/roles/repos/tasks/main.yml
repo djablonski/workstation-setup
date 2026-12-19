@@ -1,0 +1,46 @@
+---
+- name: Import repo signing keys
+  ansible.builtin.rpm_key:
+    key: "{{ item.gpgkey | replace('$releasever', ansible_distribution_major_version) }}"
+  loop: "{{ dnf_repos }}"
+  loop_control: { label: "{{ item.name }}" }
+
+- name: Third-party repos
+  ansible.builtin.yum_repository:
+    name: "{{ item.name }}"
+    file: "{{ item.file | default(item.name) }}"
+    description: "{{ item.description }}"
+    baseurl: "{{ item.baseurl }}"
+    gpgkey: "{{ item.gpgkey }}"
+    # Explicit, otherwise the module drops the existing enabled=1 line.
+    enabled: "{{ item.enabled | default(true) }}"
+    gpgcheck: true
+    skip_if_unavailable: "{{ item.skip_if_unavailable | default(omit) }}"
+  loop: "{{ dnf_repos }}"
+  loop_control: { label: "{{ item.name }}" }
+
+- name: Install fedora-workstation-repositories (ships the Chrome repo, disabled)
+  ansible.builtin.dnf5:
+    name: fedora-workstation-repositories
+
+- name: Dnf5 repo override directory
+  ansible.builtin.file:
+    path: /etc/dnf/repos.override.d
+    state: directory
+    mode: "0755"
+
+- name: Enable vendor repos
+  community.general.ini_file:
+    path: /etc/dnf/repos.override.d/50-workstation-setup.repo
+    section: "{{ item }}"
+    option: enabled
+    value: "1"
+    no_extra_spaces: true
+    mode: "0644"
+  loop: "{{ dnf_repos_enable }}"
+
+- name: Remove stale repo files
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: "{{ dnf_repo_files_absent }}"

@@ -1,0 +1,17 @@
+#!/bin/bash
+# Adds the MCP servers from .chezmoidata/claude.yaml to Claude Code (user
+# scope). Re-runs when that list changes:
+# {{ .claude_mcp_servers | toJson | sha256sum }}
+set -euo pipefail
+claude="$HOME/.local/bin/claude"
+[ -x "$claude" ] || { echo "Claude Code not installed; skipping MCP servers" >&2; exit 0; }
+{{ range .claude_mcp_servers -}}
+{{- $transport := get . "transport" | default "stdio" -}}
+if ! "$claude" mcp get {{ .name | squote }} >/dev/null 2>&1; then
+{{- if eq $transport "stdio" }}
+    "$claude" mcp add --scope user {{ .name | squote }}{{ range $k, $v := (get . "env" | default dict) }} -e {{ printf "%s=%s" $k $v | squote }}{{ end }} -- {{ .command | squote }}{{ range (get . "args" | default list) }} {{ . | squote }}{{ end }}
+{{- else }}
+    "$claude" mcp add --scope user --transport {{ $transport | squote }} {{ .name | squote }} {{ .url | squote }}{{ range $k, $v := (get . "headers" | default dict) }} -H {{ printf "%s: %s" $k $v | squote }}{{ end }}
+{{- end }}
+fi
+{{ end -}}

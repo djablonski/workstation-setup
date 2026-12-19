@@ -1,0 +1,14 @@
+---
+# Converge this machine to the state in group_vars/ and host_vars/.
+#   ansible-playbook site.yml -K [--check --diff]
+# Only system state lives here. Everything in $HOME is chezmoi's (../home).
+- name: Fedora KDE workstation
+  hosts: workstations
+  become: true
+  roles:
+    - system
+    - repos
+    - packages
+    - flatpak
+    - docker
+    - homebrew

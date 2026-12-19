@@ -1,0 +1,9 @@
+{{- /* Asked once on `chezmoi init`, then stored in ~/.config/chezmoi/chezmoi.toml */ -}}
+{{- $name  := promptStringOnce . "name"  "Full name for git" -}}
+{{- $email := promptStringOnce . "email" "Email address for git" -}}
+# Repo checkout (it has .chezmoiroot -> home/), so plain `chezmoi` works.
+sourceDir = {{ .chezmoi.workingTree | quote }}
+
+[data]
+    name = {{ $name | quote }}
+    email = {{ $email | quote }}

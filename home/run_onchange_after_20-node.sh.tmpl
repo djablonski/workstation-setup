@@ -1,0 +1,17 @@
+#!/bin/bash
+# Installs Node {{ .node_version }} via nvm, makes it the default and installs
+# the global npm packages. Re-runs when the version or package list changes:
+# npm globals: {{ .npm_globals | join " " }}
+# Older Node versions are left installed: remove them with `nvm uninstall <v>`.
+set -euo pipefail
+export NVM_DIR="$HOME/.nvm"
+. "$NVM_DIR/nvm.sh"
+nvm install {{ .node_version | quote }}
+nvm alias default {{ .node_version | quote }}
+nvm use default >/dev/null
+{{ range .npm_globals -}}
+npm ls -g --depth=0 {{ . | squote }} >/dev/null 2>&1 || npm install -g {{ . | squote }}
+{{ end -}}
+if command -v corepack >/dev/null; then
+    corepack enable
+fi

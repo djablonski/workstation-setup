@@ -1,0 +1,197 @@
+---
+# Desired system state. Roles only read from here (and host_vars/).
+#
+# Where does a package go?
+#   dnf      -- desktop apps, drivers, services, libraries, anything needing root
+#   flatpak  -- sandboxed desktop apps
+#   brew     -- fast-moving CLI tools you want newer than Fedora ships.
+#               Listed in home/private_dot_homebrew/Brewfile (chezmoi), not here.
+
+# --- system -----------------------------------------------------------------
+locale: en_US.UTF-8
+timezone: Europe/Berlin
+rtc_local: false
+keyboard:
+  vc_keymap: de-nodeadkeys
+  x11_layout: de,us
+  x11_model: pc105
+  x11_variant: nodeadkeys,
+
+user:
+  name: dirk
+
+# Kernel settings, written to /etc/sysctl.d/90-workstation-setup.conf.
+sysctls:
+  # JetBrains IDEs watch whole projects; they recommend at least 524288.
+  fs.inotify.max_user_watches: 524288
+
+# --- third-party repos ------------------------------------------------------
+dnf_repos:
+  - name: 1password
+    description: 1Password Stable Channel
+    baseurl: https://downloads.1password.com/linux/rpm/stable/$basearch
+    gpgkey: https://downloads.1password.com/linux/keys/1password.asc
+  - name: brave-browser
+    description: Brave Browser
+    baseurl: https://brave-browser-rpm-release.s3.brave.com/$basearch
+    gpgkey: https://brave-browser-rpm-release.s3.brave.com/brave-core.asc
+  - name: protonvpn-fedora-stable
+    file: protonvpn-stable
+    description: ProtonVPN Fedora Stable repository
+    baseurl: https://repo.protonvpn.com/fedora-$releasever-stable
+    gpgkey: https://repo.protonvpn.com/fedora-$releasever-stable/public_key.asc
+    skip_if_unavailable: true
+
+# Repos shipped disabled in /usr/share/dnf5/repos.d (fedora-workstation-
+# repositories). Enabled through a dnf5 override file, as `dnf config-manager
+# setopt <repo>.enabled=1` would.
+dnf_repos_enable:
+  - google-chrome
+
+# Stale repo files left over from earlier setups.
+dnf_repo_files_absent:
+  - /etc/yum.repos.d/google-chrome-canary.repo
+  - /etc/yum.repos.d/google-chrome.repo.rpmsave
+
+# --- packages ---------------------------------------------------------------
+# Base comes from the kickstart (@^kde-desktop-environment); these are the
+# additions found in `dnf history` (reason = User).
+dnf_groups:
+  - development-tools
+
+dnf_packages:
+  - 1password
+  - 1password-cli
+  - ansible
+  - audex
+  - brave-browser
+  - chezmoi
+  - gimp
+  - gimp-help
+  - git
+  - google-chrome-stable
+  - moby-engine
+  - NetworkManager-strongswan
+  - NetworkManager-strongswan-gnome
+  - pbzip2
+  - proton-vpn-cli
+  - proton-vpn-gnome-desktop
+  - strongswan
+
+# akonadi-server and akonadi-server-mysql are not listed: kleopatra (from a
+# KDE package group) needs them via akonadi-mime. Add kleopatra here to drop all three.
+dnf_packages_absent:
+  - akonadi-contacts
+  - akregator
+  - google-chrome-canary
+  - kmahjongg
+  - kmines
+  - mercurial
+  # Go comes from Homebrew
+  - golang
+  - golang-bin
+  # Only for building kernel modules (no akmods/DKMS here)
+  - kernel-devel
+  # Old LLVM runtimes left over from upgrades
+  - clang19-libs
+  - clang20-libs
+  - clang21-libs
+  # Hardware this machine does not have (AMD CPU, Qualcomm ath12k Wi-Fi)
+  - iwlwifi-mvm-firmware
+  - iwlwifi-dvm-firmware
+  - iwlegacy-firmware
+  - libertas-firmware
+  - b43-fwcutter
+  - b43-openfwwf
+  - intel-vsc-firmware
+  - libva-intel-media-driver
+  - thermald
+  - intel-lpmd
+  - mactel-boot
+  # VM guest tools (bare metal)
+  - virtualbox-guest-additions
+  - open-vm-tools-desktop
+  - qemu-guest-agent
+  - spice-vdagent
+  - spice-webdavd
+  - hyperv-daemons
+  # Live installer / first-boot leftovers
+  - anaconda
+  - anaconda-live
+  - anaconda-install-env-deps
+  - anaconda-webui   # requires anaconda and slitherer
+  - dracut-live
+  - livesys-scripts
+  - slitherer
+  - initial-setup-gui
+  - initial-setup-gui-wayland-plasma
+  - plasma-setup
+  # Old wallpapers and packages no longer in any repo
+  - f43-backgrounds-kde
+  - f44-backgrounds-kde
+  - kde-l10n
+  - kwebkitpart
+  # Input methods for Chinese, Japanese and Korean (layouts here: de, us)
+  - ibus-anthy
+  - ibus-typing-booster
+  - ibus-table-chinese-cangjie
+  - ibus-libpinyin
+  - ibus-hangul
+  - ibus-chewing
+  - ibus-m17n
+  # Old or unused tools
+  - subversion
+  - kwalletmanager5
+  - kio-extras-kf5
+  - openssh-server   # sshd was disabled
+  - rsyslog          # journald keeps the logs persistently
+  - sdl12-compat
+  - tk8
+  - dhcp-client      # NetworkManager uses its internal DHCP client
+  # Leftovers of old clang versions (current LLVM has no version suffix)
+  - compiler-rt19
+  - compiler-rt20
+  - compiler-rt21
+  - libomp19-devel
+  - libomp20-devel
+  - libomp21-devel
+  # More hardware this machine does not have, old wallpaper images
+  - iwlwifi-mld-firmware
+  - f43-backgrounds-base
+  - f44-backgrounds-base
+  # Cockpit web console (unused) and domain enrollment
+  - cockpit-ws
+  - cockpit-ws-selinux
+  - cockpit-networkmanager
+  - cockpit-storaged
+  - cockpit-system
+  - cockpit-bridge
+  - realmd
+  # Installer helpers left behind by anaconda
+  - isomd5sum
+  - python3-bugzilla
+  - python3-httpx
+  - python3-pyaudio
+  - python3-rapidfuzz
+
+# --- flatpak ----------------------------------------------------------------
+flatpak_remotes:
+  - name: fedora
+    url: oci+https://registry.fedoraproject.org
+
+flatpaks:
+  - { name: net.supertuxkart.SuperTuxKart, remote: fedora }
+
+# --- services ---------------------------------------------------------------
+docker_socket_enabled: true
+
+# --- Homebrew (system part only) ---------------------------------------------
+# Ansible creates the prefix (needs root) and checks out brew as the user.
+# Formulae are installed by chezmoi from the Brewfile, as the user.
+homebrew_prefix: /home/linuxbrew/.linuxbrew
+homebrew_repo: https://github.com/Homebrew/brew
+homebrew_build_deps:
+  - procps-ng
+  - curl
+  - file
+  - git

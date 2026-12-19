@@ -1,0 +1,25 @@
+# Homebrew formulae for this user. Read by `brew bundle --global`, applied by
+# chezmoi whenever this file changes. Use brew for fast-moving CLI tools; keep
+# desktop apps and system software in dnf (ansible/group_vars/all.yml).
+#
+# Regenerate from what is installed:
+#   brew bundle dump --file=- --no-flatpak --no-npm --no-go --no-cargo --no-uv --no-vscode --no-krew
+
+# GitOps Continuous Delivery for Kubernetes
+brew "argocd"
+# Securely manage AWS API credentials using AWS SSO
+brew "aws-sso-cli"
+# Official Amazon AWS command-line interface
+brew "awscli"
+# GitHub command-line tool
+brew "gh"
+# Open source programming language to build simple/reliable/efficient software
+brew "go"
+# Kubernetes package manager
+brew "helm"
+# Run a Kubernetes cluster locally
+brew "minikube"
+# Spec-driven development (SDD) for AI coding assistants
+brew "openspec"
+# Drop-in replacement for Terraform. Infrastructure as Code Tool
+brew "opentofu"

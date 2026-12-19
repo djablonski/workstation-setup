@@ -1,0 +1,6 @@
+# nvm itself, pinned. Bump the version here to upgrade.
+[".nvm"]
+    type = "archive"
+    url = "https://github.com/nvm-sh/nvm/archive/refs/tags/v0.40.3.tar.gz"
+    stripComponents = 1
+    exact = false

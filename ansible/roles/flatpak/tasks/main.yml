@@ -1,0 +1,15 @@
+---
+- name: Flatpak remotes
+  community.general.flatpak_remote:
+    name: "{{ item.name }}"
+    flatpakrepo_url: "{{ item.url }}"
+    method: system
+  loop: "{{ flatpak_remotes }}"
+
+- name: Flatpak apps
+  community.general.flatpak:
+    name: "{{ item.name }}"
+    remote: "{{ item.remote }}"
+    method: system
+  loop: "{{ flatpaks }}"
+  loop_control: { label: "{{ item.name }}" }

@@ -1,0 +1,44 @@
+---
+- name: Hostname
+  ansible.builtin.hostname:
+    name: "{{ hostname }}"
+
+- name: Timezone
+  community.general.timezone:
+    name: "{{ timezone }}"
+
+- name: Read time and locale settings
+  ansible.builtin.command: "{{ item }}"
+  loop:
+    - timedatectl show -p LocalRTC --value
+    - localectl status
+  register: system_state
+  changed_when: false
+  check_mode: false
+
+- name: RTC mode (local for Windows dual boot)
+  ansible.builtin.command: timedatectl set-local-rtc {{ '1' if rtc_local else '0' }}
+  changed_when: true  # only runs when the setting differs
+  when: (system_state.results[0].stdout == 'yes') != rtc_local
+
+- name: System locale
+  ansible.builtin.command: localectl set-locale LANG={{ locale }}
+  changed_when: true  # only runs when the setting differs
+  when: system_state.results[1].stdout is not search('LANG=' ~ locale)
+
+- name: Console and X11 keymap
+  ansible.builtin.command: >-
+    localectl set-x11-keymap {{ keyboard.x11_layout }} {{ keyboard.x11_model }}
+    {{ keyboard.x11_variant }}
+  changed_when: true  # only runs when the setting differs
+  when: >-
+    system_state.results[1].stdout is not search('X11 Layout: ' ~ keyboard.x11_layout)
+
+- name: Kernel settings
+  ansible.posix.sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/90-workstation-setup.conf
+    sysctl_set: true
+  loop: "{{ sysctls | dict2items }}"
+  loop_control: { label: "{{ item.key }}={{ item.value }}" }

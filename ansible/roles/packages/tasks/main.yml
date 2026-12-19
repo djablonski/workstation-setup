@@ -1,0 +1,23 @@
+---
+- name: Package groups
+  ansible.builtin.dnf5:
+    name: "{{ dnf_groups | map('regex_replace', '^', '@') | list }}"
+
+- name: Packages
+  ansible.builtin.dnf5:
+    name: "{{ dnf_packages }}"
+
+- name: Gather installed packages
+  ansible.builtin.package_facts:
+
+# Only ask dnf to remove what is installed: dnf5 reports the others as
+# failures, and it keeps the check-mode diff quiet.
+# Unlike `dnf remove`, the dnf5 module does not remove packages that depend
+# on these: list such dependents in dnf_packages_absent too.
+- name: Unwanted packages
+  ansible.builtin.dnf5:
+    name: "{{ dnf_packages_absent | select('in', ansible_facts.packages) | list }}"
+    state: absent
+    # Also drop dependencies nothing needs any more (as `dnf remove` does).
+    autoremove: true
+  when: dnf_packages_absent | select('in', ansible_facts.packages) | list | length > 0

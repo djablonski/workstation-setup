@@ -1,0 +1,49 @@
+---
+# Installs Homebrew at the default Linux prefix, owned by the main user, the
+# same layout the official installer produces. /home/linuxbrew sits on the
+# kept btrfs "home" subvolume, so after a reinstall this finds an existing
+# installation and changes nothing.
+
+- name: Homebrew build dependencies
+  ansible.builtin.dnf5:
+    name: "{{ homebrew_build_deps }}"
+
+- name: Homebrew parent directory
+  ansible.builtin.file:
+    path: "{{ homebrew_prefix | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Homebrew prefix owned by the user
+  ansible.builtin.file:
+    path: "{{ homebrew_prefix }}"
+    state: directory
+    owner: "{{ user.name }}"
+    group: "{{ user.name }}"
+    mode: "0755"
+
+- name: Homebrew checkout and bin directory
+  become: true
+  become_user: "{{ user.name }}"
+  block:
+    # update: false -- brew updates itself (to the latest release tag);
+    # Ansible only creates the checkout, so no version is pinned here.
+    - name: Clone Homebrew  # noqa: latest[git]
+      ansible.builtin.git:
+        repo: "{{ homebrew_repo }}"
+        dest: "{{ homebrew_prefix }}/Homebrew"
+        update: false
+
+    - name: Homebrew bin directory
+      ansible.builtin.file:
+        path: "{{ homebrew_prefix }}/bin"
+        state: directory
+        mode: "0775"
+
+    - name: Brew symlink
+      ansible.builtin.file:
+        src: ../Homebrew/bin/brew
+        dest: "{{ homebrew_prefix }}/bin/brew"
+        state: link

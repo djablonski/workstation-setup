@@ -1,0 +1,93 @@
+# Static excludes for backup-home.sh, as rsync filter rules.
+#
+# Paths are relative to $HOME. A leading / anchors the rule at $HOME; without
+# it the rule matches at any depth. A trailing / matches directories only.
+# rsync does not allow comments at the end of a rule line, only on their own.
+#
+# backup-home.sh adds dynamic rules in front of these: files managed by chezmoi,
+# directories tagged with CACHEDIR.TAG, and git repos that can be cloned again.
+
+## Recreated by workstation-setup (nvm is a chezmoi external, Node is
+## installed by its run_onchange script)
+- /.nvm/
+
+## Caches: regenerated automatically
+- /.cache/
+- /.local/share/Trash/
+- /.local/share/baloo/
+- /.npm/_cacache/
+- /.npm/_npx/
+- /.npm/_logs/
+- /.npm/_prebuilds/
+- /.yarn/berry/cache/
+- /.yarn/berry/metadata/
+- /.local/share/pnpm/store/
+- /go/pkg/
+- /.gradle/caches/
+- /.gradle/daemon/
+- /.gradle/jdks/
+- /.gradle/wrapper/dists/
+- /.m2/repository/
+- /.minikube/cache/
+- /.terraform.d/plugin-cache/
+- /.android/cache/
+- /.gemini/antigravity-cli/cache/
+- /.var/app/*/cache/
+
+## Rootless Podman image layers: re-pulled from registries, and owned by
+## container user IDs that this user cannot read. volumes/ is kept.
+- /.local/share/containers/storage/overlay/
+- /.local/share/containers/storage/overlay-images/
+- /.local/share/containers/storage/overlay-layers/
+
+## Browser and Electron app caches below ~/.config
+- /.config/**/Cache/
+- /.config/**/Code Cache/
+- /.config/**/GPUCache/
+- /.config/**/GrShaderCache/
+- /.config/**/ShaderCache/
+- /.config/**/DawnGraphiteCache/
+- /.config/**/DawnWebGPUCache/
+- /.config/**/Service Worker/CacheStorage/
+- /.config/**/component_crx_cache/
+- /.config/**/extensions_crx_cache/
+
+## Dependency and tool caches inside projects (recreated by the package
+## manager or tool, e.g. npm install, terraform init)
+- node_modules/
+- __pycache__/
+- .pytest_cache/
+- .mypy_cache/
+- .ruff_cache/
+- .terraform/
+
+## Claude Code caches (sessions, memory and history in ~/.claude/projects stay)
+- /.claude/cache/
+- /.claude/paste-cache/
+- /.claude/shell-snapshots/
+- /.claude/debug/
+- /.claude/telemetry/
+- /.claude/stats-cache.json
+
+## Software that workstation-setup reinstalls (chezmoi run_once scripts):
+## JetBrains Toolbox, the IDEs it downloads again (README checklist), and
+## Claude Code, plus the launchers and menu entries they create.
+- /.local/share/JetBrains/Toolbox/bin/
+- /.local/share/JetBrains/Toolbox/apps/
+- /.local/share/JetBrains/Toolbox/logs/
+- /.local/share/applications/jetbrains-*.desktop
+- /.local/share/JetBrains/Daemon/bundles/
+- /.local/share/JetBrains/Daemon/logs/
+- /.local/share/applications/jetbrainsd.desktop
+- /.local/share/claude/versions/
+- /.local/bin/claude
+- /.local/share/applications/claude-code-url-handler.desktop
+
+## chezmoi's own files. The state database records which run_once scripts
+## have run: restored onto a fresh install, it would stop chezmoi from
+## installing Toolbox and Claude Code. chezmoi.toml is recreated by
+## `chezmoi init` (asks for name and email).
+- /.config/chezmoi/
+
+## Android SDK: Android Studio downloads it again when it is reinstalled
+- /Android/Sdk/
