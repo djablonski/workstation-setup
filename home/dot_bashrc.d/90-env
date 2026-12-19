@@ -1,1 +1,2 @@
+export EDITOR=vim
 export HOMEDAM_DATA_ROOT="$HOME/hd-test"
