@@ -50,24 +50,25 @@ When you install or change something by hand, declare it:
 
 ```bash
 make backup DEST=/run/media/$USER/<disk> DRY=1   # preview: sizes, repo lists, no writes
-make backup DEST=/run/media/$USER/<disk>         # snapshot
+make backup DEST=/run/media/$USER/<disk>         # snapshot (uncompressed <date>-home.tar)
+make backup DEST=... COMPRESS=gz                 # gzip (<date>-home.tar.gz); COMPRESS=bz2 for bzip2
 make backup LIST=1 [DEPTH=3]                     # dry run: what would be backed up, per folder with sizes
 make backup DEST=... EXCLUDE="~/hd-test ~/Music" # also leave these out (paths without spaces)
 ```
 
-Called directly: `scripts/backup-home.sh -h`. `-x PATH` (repeatable) leaves out a folder or file. `-n` is a dry run with totals, and `-l [-d DEPTH]` a dry run with the per-folder list; its full file list goes into `meta/files.tsv`.
+Called directly: `scripts/backup-home.sh -h`. `-z` compresses the archive with gzip, `-b` with bzip2. `-x PATH` (repeatable) leaves out a folder or file. `-n` is a dry run with totals, and `-l [-d DEPTH]` a dry run with the per-folder list; its full file list goes into `files.tsv` in a temporary meta folder (the script prints its path).
 
-`scripts/backup-home.sh` copies `~` into `DEST/<host>/<timestamp>/home/` with rsync. Files that are unchanged since the last snapshot are hard links (`--link-dest`), so the disk needs a Linux filesystem (ext4, btrfs, xfs). `DEST/<host>/latest` points to the newest snapshot.
+`scripts/backup-home.sh` writes `~` into the tarball `DEST/<date>-home.tar`, e.g. `2026-12-19-home.tar` (`.tar.gz` with `-z`, `.tar.bz2` with `-b`). Repo lists, the clone script and the filter rules go into `DEST/<date>-meta/`. rsync picks the files (dry run with the filter rules), tar archives them. Every snapshot is a full archive. If DEST already has a backup from today, the time is appended: `2026-12-19-1440-home.tar`, `2026-12-19-1440-meta/`.
 
 Left out:
 
 - **What workstation-setup provides:** everything `chezmoi managed` lists (dotfiles, Claude Code settings, agent skills), `~/.nvm`, the software the chezmoi scripts install (JetBrains Toolbox, the IDEs and the JetBrains daemon's program files, Claude Code, plus their launchers and menu entries), and `~/.config/chezmoi`. That last one matters: restoring chezmoi's state onto a fresh install would stop it from running the install scripts.
 - **Caches:** the rules in `scripts/backup-home.rules`, and any directory with a `CACHEDIR.TAG` file. The Android SDK is left out as well, since Android Studio downloads it again.
-- **Git repos with everything on a remote:** no uncommitted or untracked changes, no stash, and no commits or tags missing from the remote-tracking branches. Their folder is kept, but empty. `meta/repos-not-backed-up.tsv` lists them, and `meta/clone-repos.sh` clones them back. Their git-ignored files (`.env` and the like) are lost. The script warns about them, and `meta/ignored-files-not-backed-up.txt` lists them.
+- **Git repos with everything on a remote:** no uncommitted or untracked changes, no stash, and no commits or tags missing from the remote-tracking branches. Their folder is kept, but empty. `<date>-meta/repos-not-backed-up.tsv` lists them, and `<date>-meta/clone-repos.sh` clones them back. Their git-ignored files (`.env` and the like) are lost. The script warns about them, and `<date>-meta/ignored-files-not-backed-up.txt` lists them.
 
-`meta/repos-backed-up.tsv` says why each remaining repo was backed up.
+`<date>-meta/repos-backed-up.tsv` says why each remaining repo was backed up.
 
-Restore: `rsync -aH DEST/<host>/latest/home/ ~/`, then `DEST/<host>/latest/meta/clone-repos.sh`.
+Restore: `tar -xpf DEST/<date>-home.tar* -C ~`, then `DEST/<date>-meta/clone-repos.sh`.
 
 The backup is not encrypted, and it contains `~/.ssh`, `~/.gnupg`, `~/.aws` and the like. Use an encrypted disk (LUKS).
 

@@ -48,9 +48,9 @@ drift: ## Show what is installed or changed but not declared
 	@echo "== recent dnf transactions (look for Reason = User with dnf history info <id>)"
 	dnf history list | head -15
 
-backup: ## Snapshot ~ to DEST=<dir>; DRY=1 totals, LIST=1 per-folder sizes (DEPTH=n), EXCLUDE="~/a ~/b"
-	@test -n "$(DEST)$(DRY)$(LIST)" || { echo 'usage: make backup DEST=<dir> [DRY=1 | LIST=1 [DEPTH=n]] [EXCLUDE="~/dir ..."]'; exit 1; }
-	scripts/backup-home.sh $(if $(LIST),-l $(if $(DEPTH),-d $(DEPTH)),$(if $(DRY),-n)) $(foreach x,$(EXCLUDE),-x $(x)) $(DEST)
+backup: ## Snapshot ~ to DEST=<dir> as a tarball (COMPRESS=gz|bz2); DRY=1 totals, LIST=1 per-folder sizes (DEPTH=n), EXCLUDE="~/a ~/b"
+	@test -n "$(DEST)$(DRY)$(LIST)" || { echo 'usage: make backup DEST=<dir> [COMPRESS=gz|bz2] [DRY=1 | LIST=1 [DEPTH=n]] [EXCLUDE="~/dir ..."]'; exit 1; }
+	scripts/backup-home.sh $(if $(filter gz,$(COMPRESS)),-z)$(if $(filter bz2,$(COMPRESS)),-b) $(if $(LIST),-l $(if $(DEPTH),-d $(DEPTH)),$(if $(DRY),-n)) $(foreach x,$(EXCLUDE),-x $(x)) $(DEST)
 
 ks: ## Render the kickstart with password hash and repo URL
 	kickstart/render.sh

@@ -4,11 +4,14 @@
 #   - cache-only data (backup-home.rules, plus directories with a CACHEDIR.TAG)
 #   - git repos whose content is all on a remote: no uncommitted or untracked
 #     changes, no stash, no commits missing from the remote-tracking branches.
-#     Their directory is kept, empty, and meta/clone-repos.sh clones them back.
+#     Their directory is kept, empty, and <date>-meta/clone-repos.sh clones them back.
 #
-# Usage: backup-home.sh [-x PATH]... DEST
+# Usage: backup-home.sh [-z | -b] [-x PATH]... DEST
 #        backup-home.sh -n [-x PATH]... [DEST]
 #        backup-home.sh -l [-d DEPTH] [-x PATH]... [DEST]
+#   -z        compress the archive with gzip (<date>-home.tar.gz)
+#   -b        compress the archive with bzip2 (<date>-home.tar.bz2)
+#             Without -z or -b the archive is an uncompressed <date>-home.tar.
 #   -x PATH   also leave out this folder or file (absolute, or relative to the
 #             current directory; must be inside $HOME). Repeatable. Git repos
 #             inside it are not checked and not put in the clone list.
@@ -18,20 +21,23 @@
 #             list is written to meta/files.tsv (size, path).
 #   -d DEPTH  folder depth for -l (default 2)
 #
-# Layout: DEST/<host>/<timestamp>/home/  the files
-#         DEST/<host>/<timestamp>/meta/  repo lists, clone script, filter rules
-#         DEST/<host>/latest             symlink to the newest snapshot
-# Unchanged files are hard links to the previous snapshot (rsync --link-dest),
-# so DEST needs a filesystem with hard links (ext4, btrfs, xfs, ...).
+# Layout: DEST/<date>-home.tar[.gz|.bz2]  the files, as a tarball
+#         DEST/<date>-meta/                repo lists, clone script, filter rules
+# <date> is today's date, e.g. 2026-12-19. If DEST already has a backup from
+# today, the time (hour and minute) is appended: 2026-12-19-1440-home.tar.
+# rsync (dry run) picks the files with the filter rules; tar archives them.
+# Every snapshot is a full archive.
 #
-# Restore: rsync -aH DEST/<host>/latest/home/ ~/ then run meta/clone-repos.sh
+# Restore: tar -xpf DEST/<date>-home.tar* -C ~ then run DEST/<date>-meta/clone-repos.sh
 set -euo pipefail
 
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit "${1:-0}"; }
 
-dry_run=false ; list=false ; depth=2 ; excludes_opt=()
-while getopts nld:x:h opt; do
+dry_run=false ; list=false ; depth=2 ; excludes_opt=() ; compress=""
+while getopts nld:x:zbh opt; do
     case $opt in
+        z) [ "$compress" != bzip2 ] || { echo "-z and -b cannot be combined" >&2; exit 1; }; compress=gzip ;;
+        b) [ "$compress" != gzip ]  || { echo "-z and -b cannot be combined" >&2; exit 1; }; compress=bzip2 ;;
         n) dry_run=true ;;
         l) dry_run=true; list=true ;;
         d) depth=$OPTARG ;;
@@ -53,16 +59,30 @@ if [ -n "$DEST" ]; then
 fi
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 static_rules="$script_dir/backup-home.rules"
-host="$(hostname -s)"
-stamp="$(date +%Y-%m-%dT%H%M%S)"
-base="$DEST/$host"
+case $compress in
+    gzip)  ext=tar.gz;  tar_compress=(--gzip) ;;
+    bzip2) ext=tar.bz2; tar_compress=(--bzip2) ;;
+    *)     ext=tar;     tar_compress=() ;;
+esac
+# A name is taken if any archive (whatever the compression) or meta folder,
+# finished or partial, has it.
+taken() { compgen -G "$DEST/$1-home.tar*" >/dev/null || compgen -G "$DEST/$1-meta*" >/dev/null; }
+now="$(date +%Y-%m-%d-%H%M)"
+stamp="${now%-*}"
+if [ -n "$DEST" ] && taken "$stamp"; then
+    stamp="$now"
+    if ! $dry_run && taken "$stamp"; then
+        echo "A backup from $stamp already exists in $DEST; try again in a minute" >&2; exit 1
+    fi
+fi
+archive="$stamp-home.$ext"
+meta_name="$stamp-meta"
 
 if $dry_run; then
     meta="$(mktemp -d)/meta"
 else
-    snapshot="$base/$stamp"
-    partial="$snapshot.partial"
-    meta="$partial/meta"
+    meta="$DEST/$meta_name.partial"
+    partial_archive="$DEST/$archive.partial"
 fi
 mkdir -p "$meta"
 rules="$meta/filter.rules"
@@ -220,15 +240,15 @@ for r in "${repos[@]}"; do
     fi
 done
 chmod +x "$meta/clone-repos.sh"
-log "git: $kept repos backed up, $skipped left out (clone list: meta/clone-repos.sh)"
+log "git: $kept repos backed up, $skipped left out (clone list: $( $dry_run && echo "$meta" || echo "$meta_name")/clone-repos.sh)"
 if [ -s "$meta/ignored-files-not-backed-up.txt" ]; then
-    log "      git-ignored files in left-out repos are NOT backed up; check $( $dry_run && echo "$meta" || echo meta)/ignored-files-not-backed-up.txt"
+    log "      git-ignored files in left-out repos are NOT backed up; check $( $dry_run && echo "$meta" || echo "$meta_name")/ignored-files-not-backed-up.txt"
 fi
 
 # --- static rules last: the dynamic ones above must win --------------------------
 cat "$static_rules" >> "$rules"
 
-# --- rsync -----------------------------------------------------------------------------
+# --- rsync picks the files -----------------------------------------------------------------------------
 rsync_opts=(-aH -x --no-devices --no-specials --filter="merge $rules")
 
 if $list; then
@@ -270,25 +290,54 @@ if $dry_run; then
     exit 0
 fi
 
-[ -t 2 ] && rsync_opts+=(--info=progress2)
-
-if [ -d "$base/latest/home" ]; then
-    rsync_opts+=(--link-dest="$base/latest/home")
+# The file list, NUL-separated, in rsync's order (each directory before its
+# contents). rsync prints unprintable characters as \#ooo (octal): decode
+# them, unless only the undecoded name exists.
+filelist="$(mktemp)"
+trap 'rm -f "$filelist"' EXIT
+log "Selecting files ..."
+rsync "${rsync_opts[@]}" --dry-run --out-format=%n "$SRC"/ "$(mktemp -d)"/ 2> "$meta/rsync-errors.txt" \
+    | SRC="$SRC" perl -ne '
+        BEGIN { chdir $ENV{SRC} or die "cd $ENV{SRC}: $!\n" }
+        chomp; s{/$}{}; next if $_ eq "." or $_ eq "";
+        if (/\\#[0-7]{3}/) {
+            (my $d = $_) =~ s/\\#([0-7]{3})/chr oct $1/ge;
+            $_ = $d if lstat $d or not lstat $_;
+        }
+        print "$_\0";' > "$filelist" || true
+if [ -s "$meta/rsync-errors.txt" ]; then
+    cat "$meta/rsync-errors.txt" >&2
+    log "WARNING: $(grep -c . "$meta/rsync-errors.txt") errors while selecting files ($meta_name/rsync-errors.txt); unreadable folders are missing"
 fi
-mkdir -p "$partial/home"
+[ -s "$filelist" ] || { log "No files selected; incomplete backup left in $meta"; exit 1; }
+
+# --ignore-failed-read: a file that vanished or cannot be read is a warning,
+# not a failed backup. Its messages are kept in <date>-meta/tar-errors.txt.
+tar_opts=(--create --file="$partial_archive" --directory="$SRC" "${tar_compress[@]}"
+          --no-recursion --null --verbatim-files-from --files-from="$filelist"
+          --ignore-failed-read --warning=no-file-changed)
+[ -t 2 ] && tar_opts+=(--checkpoint=10000 --checkpoint-action=ttyout='%{}T%*\r')
+
+log "Writing $archive ..."
 set +e
-rsync "${rsync_opts[@]}" "$SRC"/ "$partial/home"/
+tar "${tar_opts[@]}" 2> >(tee "$meta/tar-errors.txt" >&2)
 rc=$?
 set -e
-# 24: files vanished during the transfer, normal for a live home.
-# 23: some files could not be read; the rest is a usable snapshot, so keep it,
-#     but say so and exit non-zero (rsync listed the files above).
+wait
+[ -t 2 ] && printf '\n' >&2
+# 1: files changed while they were read, normal for a live home.
+# Unreadable files: the rest is a usable snapshot, so keep it, but say so and
+# exit 23 like rsync. Files that vanished before tar got to them are normal.
+unreadable=$(grep -v -e 'No such file or directory' -e 'file changed as we read it' \
+                     "$meta/tar-errors.txt" | grep -c . || true)
 case $rc in
-    0|24) ;;
-    23) log "WARNING: some files could not be read (see rsync errors above); snapshot kept" ;;
-    *)  log "rsync failed (exit $rc); incomplete snapshot left in $partial"; exit $rc ;;
+    0|1) ;;
+    *)   log "tar failed (exit $rc); incomplete backup left in $partial_archive"; exit $rc ;;
 esac
-mv "$partial" "$snapshot"
-ln -sfn "$stamp" "$base/latest"
-log "Snapshot: $snapshot"
-[ $rc -ne 23 ] || exit 23
+[ "$unreadable" -eq 0 ] || log "WARNING: $unreadable files could not be read ($meta_name/tar-errors.txt); snapshot kept"
+[ -s "$meta/tar-errors.txt" ] || rm -f "$meta/tar-errors.txt"
+[ -s "$meta/rsync-errors.txt" ] || rm -f "$meta/rsync-errors.txt"
+mv "$partial_archive" "$DEST/$archive"
+mv "$meta" "$DEST/$meta_name"
+log "Backup: $DEST/$archive ($(du -h "$DEST/$archive" | cut -f1)), meta data: $DEST/$meta_name"
+if [ "$unreadable" -ne 0 ] || [ -s "$DEST/$meta_name/rsync-errors.txt" ]; then exit 23; fi
