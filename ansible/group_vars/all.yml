@@ -56,9 +56,6 @@ dnf_repo_files_absent:
 # --- packages ---------------------------------------------------------------
 # Base comes from the kickstart (@^kde-desktop-environment); these are the
 # additions found in `dnf history` (reason = User).
-dnf_groups:
-  - development-tools
-
 dnf_packages:
   - 1password
   - 1password-cli
@@ -66,6 +63,11 @@ dnf_packages:
   - audex
   - brave-browser
   - chezmoi
+  # diffstat, doxygen, gettext, patch, patchutils and systemtap replace the
+  # development-tools group, which would also pull in subversion.
+  - diffstat
+  - doxygen
+  - gettext
   - gimp
   - gimp-help
   - git
@@ -73,10 +75,13 @@ dnf_packages:
   - moby-engine
   - NetworkManager-strongswan
   - NetworkManager-strongswan-gnome
+  - patch
+  - patchutils
   - pbzip2
   - proton-vpn-cli
   - proton-vpn-gnome-desktop
   - strongswan
+  - systemtap
 
 # akonadi-server and akonadi-server-mysql are not listed: kleopatra (from a
 # KDE package group) needs them via akonadi-mime. Add kleopatra here to drop all three.

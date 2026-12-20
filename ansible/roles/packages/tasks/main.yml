@@ -1,8 +1,4 @@
 ---
-- name: Package groups
-  ansible.builtin.dnf5:
-    name: "{{ dnf_groups | map('regex_replace', '^', '@') | list }}"
-
 - name: Packages
   ansible.builtin.dnf5:
     name: "{{ dnf_packages }}"
