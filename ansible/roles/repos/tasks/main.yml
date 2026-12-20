@@ -1,7 +1,7 @@
 ---
 - name: Import repo signing keys
   ansible.builtin.rpm_key:
-    key: "{{ item.gpgkey | replace('$releasever', ansible_distribution_major_version) }}"
+    key: "{{ item.gpgkey | replace('$releasever', ansible_facts['distribution_major_version']) }}"
   loop: "{{ dnf_repos }}"
   loop_control: { label: "{{ item.name }}" }
 
